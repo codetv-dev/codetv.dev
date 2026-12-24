@@ -1,10 +1,11 @@
 import { type APIRoute } from 'astro';
 import { stripe, type Stripe } from '@codetv/stripe';
+import { getStripeCustomerId } from '../../../server/billing-customer';
 
 export const POST: APIRoute = async ({ request, locals }) => {
-	const userId = locals.auth().userId;
+	const user = await locals.currentUser();
 
-	if (!userId) {
+	if (!user) {
 		return new Response(null, {
 			status: 401,
 			statusText: 'Not authorized',
@@ -13,7 +14,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
 	const data = await request.formData();
 	const price = data.get('priceId') as string;
-	const customer = data.get('customerId') as string;
 
 	if (!price) {
 		// TODO what's the right HTTP code here?
@@ -29,11 +29,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
 	const options: Stripe.Checkout.SessionCreateParams = {
 		success_url: url.toString(),
 		line_items: [{ price, quantity: 1 }],
-		metadata: { userId },
+		metadata: { userId: user.id },
 		mode: 'subscription',
 	};
 
-	if (customer && customer.startsWith('cus_')) {
+	// Without a customer, Stripe creates one during checkout.
+	const customer = getStripeCustomerId(user);
+
+	if (customer) {
 		options.customer = customer;
 	}
 

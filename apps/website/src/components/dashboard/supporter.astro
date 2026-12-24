@@ -55,12 +55,6 @@ const isSubscriber = subscription?.status === 'active';
 				<div class="panel-field">
 					<div class="field">
 						<form action="/api/stripe/portal" method="POST" data-astro-reload>
-							<input
-								type="hidden"
-								name="customerId"
-								value={subscription.customer}
-							/>
-
 							<div class="field-value">
 								<button class="button manage-subscription">
 									manage your subscription
@@ -75,12 +69,6 @@ const isSubscriber = subscription?.status === 'active';
 					<div class="field">
 						<p class="field-label">Newsletter</p>
 						<form action="/api/stripe/portal" method="POST" data-astro-reload>
-							<input
-								type="hidden"
-								name="customerId"
-								value={subscription.customer}
-							/>
-
 							<div class="field-value">
 								<button class="button manage-subscription">
 									manage your subscription
@@ -135,13 +123,6 @@ const isSubscriber = subscription?.status === 'active';
 											method="POST"
 											data-astro-reload
 										>
-											{user?.publicMetadata?.stripe?.customer ? (
-												<input
-													type="hidden"
-													name="customerId"
-													value={user.publicMetadata.stripe.customer}
-												/>
-											) : null}
 											<input
 												type="hidden"
 												name="priceId"
