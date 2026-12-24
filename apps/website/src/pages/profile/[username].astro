@@ -2,11 +2,12 @@
 import { createImageUrl, getImageURLWithFallback } from '@codetv/cloudinary';
 import { Image } from '@unpic/astro';
 import { getCollection } from 'astro:content';
-import { marked } from 'marked';
 import Layout from '../../layouts/default.astro';
 import Card from '../../components/design-system/card.astro';
 import { getEntry } from 'astro:content';
 import { getRelativeAge, socialLinkExtraction } from '../../util/helpers';
+import { renderBio } from '../../util/profile-bio';
+import { isWebUrl } from '../../util/web-links';
 
 export const prerender = true;
 
@@ -50,7 +51,8 @@ const isSubscriber = !['jlengstorf', 'jlengstorf-test'].includes(
 	? subscription?.status === 'active'
 	: false;
 
-const bio = marked.parse(user.bio ?? '');
+const bio = renderBio(user.bio);
+const links = user.links?.filter((link) => isWebUrl(link.url)) ?? [];
 ---
 
 <Layout title={`${user.name}’s profile on CodeTV`}>
@@ -90,9 +92,9 @@ const bio = marked.parse(user.bio ?? '');
 			}
 
 			{
-				user.links && user.links?.length > 0 ? (
+				links.length > 0 ? (
 					<nav class="links">
-						{user.links.map((link) => {
+						{links.map((link) => {
 							const { Icon, url, label } = socialLinkExtraction(link);
 							return (
 								<a href={url.toString()}>
