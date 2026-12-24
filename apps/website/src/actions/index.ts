@@ -1,13 +1,50 @@
-import { defineAction } from 'astro:actions';
+import { ActionError, defineAction } from 'astro:actions';
 import { z } from 'astro:content';
 import { inngest } from '@codetv/inngest';
 import { addSubscriber } from '@codetv/kit';
+import { getPersonByClerkId } from '@codetv/sanity';
+import { isWebUrl } from '../util/web-links';
+
+/**
+ * The profile that belongs to the signed-in user. Actions that change a profile
+ * take its id from here, never from the submitted form.
+ */
+async function requireOwnProfile(locals: App.Locals) {
+	const user = await locals.currentUser();
+
+	if (!user) {
+		throw new ActionError({
+			code: 'UNAUTHORIZED',
+			message: 'Sign in to update your profile.',
+		});
+	}
+
+	// Skip the CDN so a profile created moments ago is found.
+	const person = await getPersonByClerkId(
+		{ user_id: user.id },
+		{ useCdn: false },
+	);
+
+	if (!person) {
+		throw new ActionError({
+			code: 'NOT_FOUND',
+			message: 'We couldn’t find a profile for your account.',
+		});
+	}
+
+	return {
+		id: person._id,
+		username: user.username ?? person.slug?.current ?? '',
+	};
+}
 
 export const server = {
 	user: {
 		updateProfile: defineAction({
 			accept: 'form',
-			handler: async (formData) => {
+			handler: async (formData, context) => {
+				const { id, username } = await requireOwnProfile(context.locals);
+
 				const linkLabels = formData.getAll('link_label[]');
 				const linkUrls = formData.getAll('link_url[]');
 				const links = linkUrls
@@ -24,8 +61,8 @@ export const server = {
 					.filter((val) => val !== false);
 
 				const rawInput = {
-					id: formData.get('id'),
-					username: formData.get('username'),
+					id,
+					username,
 					bio: formData.get('bio') ?? '',
 					links,
 				};
@@ -34,12 +71,15 @@ export const server = {
 					id: z.string(),
 					username: z.string(),
 					bio: z.string(),
-					links: z.array(
-						z.object({
-							label: z.string(),
-							url: z.string(),
-						}),
-					),
+					// Only web links are saved. Any other kind is left out.
+					links: z
+						.array(
+							z.object({
+								label: z.string(),
+								url: z.string(),
+							}),
+						)
+						.transform((links) => links.filter(({ url }) => isWebUrl(url))),
 				});
 
 				const data = schema.parse(rawInput);
@@ -80,7 +120,9 @@ export const server = {
 	forms: {
 		wdc: defineAction({
 			accept: 'form',
-			handler: async (formData) => {
+			handler: async (formData, context) => {
+				const { id, username } = await requireOwnProfile(context.locals);
+
 				const linkLabels = formData.getAll('link_label[]');
 				const linkUrls = formData.getAll('link_url[]');
 				const links = linkUrls
@@ -108,8 +150,8 @@ export const server = {
 					dietaryRequirements: formData.get('dietaryRequirements') ?? '',
 					foodAdventurousness: formData.get('foodAdventurousness'),
 					coffee: formData.get('coffee') ?? '',
-					id: formData.get('id'),
-					username: formData.get('username'),
+					id,
+					username,
 				};
 
 				const InputSchema = z.object({
@@ -120,12 +162,15 @@ export const server = {
 					phone: z.string(),
 					groupchat: z.coerce.boolean(),
 					bio: z.string().optional(),
-					links: z.array(
-						z.object({
-							label: z.string(),
-							url: z.string(),
-						}),
-					),
+					// Only web links are saved. Any other kind is left out.
+					links: z
+						.array(
+							z.object({
+								label: z.string(),
+								url: z.string(),
+							}),
+						)
+						.transform((links) => links.filter(({ url }) => isWebUrl(url))),
 					dietaryRequirements: z.string().optional(),
 					foodAdventurousness: z.coerce.number(),
 					coffee: z.string().optional(),

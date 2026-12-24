@@ -1,10 +1,11 @@
 import { type APIRoute } from 'astro';
 import { stripe } from '@codetv/stripe';
+import { getStripeCustomerId } from '../../../server/billing-customer';
 
 export const POST: APIRoute = async ({ request, locals }) => {
-	const userId = locals.auth().userId;
+	const user = await locals.currentUser();
 
-	if (!userId) {
+	if (!user) {
 		return new Response(null, {
 			status: 401,
 			statusText: 'Not authorized',
@@ -14,13 +15,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
 	const url = new URL(request.url);
 	url.pathname = '/dashboard';
 
-	const data = await request.formData();
-	const customer = data.get('customerId') as string;
+	const customer = getStripeCustomerId(user);
 
 	if (!customer) {
-		return new Response(null, {
-			status: 401,
-			statusText: 'unauthorized',
+		return new Response('There is no billing account for this user yet.', {
+			status: 404,
 		});
 	}
 
