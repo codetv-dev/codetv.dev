@@ -27,7 +27,7 @@
 		"@astrojs/rss": "^4.0.19",
 		"@astrojs/sitemap": "^3.7.3",
 		"@casl/ability": "^6.5.0",
-		"@clerk/astro": "^4.0.6",
+		"@clerk/astro": "^4.1.26",
 		"@clerk/backend": "^3.15.1",
 		"@clerk/clerk-js": "^6.26.0",
 		"@clerk/themes": "^2.4.57",
