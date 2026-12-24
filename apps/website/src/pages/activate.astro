@@ -1,7 +1,8 @@
 ---
 import Layout from '../layouts/default.astro';
+import { readDeviceCode } from '../server/device-code';
 
-const userCode = Astro.url.searchParams.get('user_code') ?? '';
+const userCode = readDeviceCode(Astro.url.searchParams.get('user_code'));
 const clerkUser = await Astro.locals.currentUser?.();
 ---
 
